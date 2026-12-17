@@ -1,0 +1,17 @@
+$ git diff --stat
+ tests/OrderFlow.Integration.Tests/IntegrationTests.cs        | 12 +++++++++---
+ .../OrderFlow.Integration.Tests.csproj                       |  5 +++++
+ 2 files changed, 14 insertions(+), 3 deletions(-)
+$ dotnet test tests/OrderFlow.Integration.Tests   # UseInMemoryDatabase
+Failed OrderFlow.Integration.Tests.DispatchIntegrationTests.Two_dispatches_that_both_read_the_order_as_paid_ship_it_once [1 s]
+Error Message:
+Expected outcomes.Count(e => e is null) to be 1 because exactly one dispatch succeeds, but found 2.
+Failed OrderFlow.Integration.Tests.DispatchIntegrationTests.The_database_refuses_a_second_shipment_for_the_same_order [15 ms]
+Expected a <Microsoft.EntityFrameworkCore.DbUpdateException> to be thrown, but no exception was thrown.
+Passed OrderFlow.Integration.Tests.DispatchIntegrationTests.Longest_happy_path_dispatches_a_paid_order_through_the_real_store [47 ms]
+Passed OrderFlow.Integration.Tests.DispatchIntegrationTests.The_queue_reads_paid_orders_by_payment_time_not_by_creation [53 ms]
+Total tests: 4
+Passed: 2
+Failed: 2
+Total time: 2.1865 Seconds
+Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)

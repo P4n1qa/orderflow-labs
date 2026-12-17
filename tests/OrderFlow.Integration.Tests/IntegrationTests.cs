@@ -54,7 +54,7 @@ public abstract class IntegrationTests
     }
 
     /// <summary>The deletion script: ordinary data only, children first; catalogue, customers and accounts stay.</summary>
-    private static void DeleteOrdinaryData(OrderFlowDbContext db) =>
+    protected static void DeleteOrdinaryData(OrderFlowDbContext db) =>
         db.Database.ExecuteSqlRaw("DELETE FROM Shipments; DELETE FROM OrderLines; DELETE FROM Invoices; DELETE FROM Orders;");
 
     protected static OrderFlowDbContext Context() => new(Options);

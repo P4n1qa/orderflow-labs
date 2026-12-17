@@ -1,0 +1,25 @@
+== without [Collection("Database")]
+run 1: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 2: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 3: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 4: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 5: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 6: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 7: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 8: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 9: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 10: Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+failed runs: 10 of 10
+one message: Expected queue to contain 40 item(s) because round 1 created forty paid orders, but found 72:
+== with [Collection("Database")]
+run 1: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 2: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 3: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 4: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 5: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 6: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 7: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 8: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 9: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+run 10: Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
+failed runs: 0 of 10

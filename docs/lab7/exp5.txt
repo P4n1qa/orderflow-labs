@@ -1,0 +1,19 @@
+$ dotnet test tests/OrderFlow.Integration.Tests   # shared-context test added, controller intact
+Passed!  - Failed:     0, Passed:     5, Skipped:     0, Total:     5, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+$ git diff src/OrderFlow.Application/DispatchService.cs
+@@ -23 +23 @@ public sealed class DispatchService(IOrderFlowStore store, ICarrierGateway carri
+-        await store.SaveChangesAsync(ct);
++        // await store.SaveChangesAsync(ct);
+$ dotnet test tests/OrderFlow.Integration.Tests   # SaveChangesAsync commented out
+Passed OrderFlow.Integration.Tests.SharedContextTests.Happy_path_with_one_shared_context [1 s]
+Failed OrderFlow.Integration.Tests.DispatchIntegrationTests.Two_dispatches_that_both_read_the_order_as_paid_ship_it_once [105 ms]
+Error Message:
+Expected outcomes.Count(e => e is null) to be 1 because exactly one dispatch succeeds, but found 2.
+Passed OrderFlow.Integration.Tests.DispatchIntegrationTests.The_database_refuses_a_second_shipment_for_the_same_order [58 ms]
+Failed OrderFlow.Integration.Tests.DispatchIntegrationTests.Longest_happy_path_dispatches_a_paid_order_through_the_real_store [9 ms]
+Expected order.Status to be OrderStatus.Shipped {value: 3}, but found OrderStatus.Paid {value: 2}.
+Passed OrderFlow.Integration.Tests.DispatchIntegrationTests.The_queue_reads_paid_orders_by_payment_time_not_by_creation [54 ms]
+Total tests: 5
+Passed: 3
+Failed: 2
+Total time: 2.7640 Seconds

@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- SpyEmailSender and FixedClock of lab 6 -->
     <Compile Include="..\OrderFlow.Application.Tests\Fakes.cs" Link="Fakes.cs" />
   </ItemGroup>

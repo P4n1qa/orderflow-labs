@@ -1,0 +1,24 @@
+$ git diff
+diff --git a/tests/OrderFlow.Integration.Tests/IntegrationTests.cs b/tests/OrderFlow.Integration.Tests/IntegrationTests.cs
+index 19d56b5..dd06e98 100644
+--- a/tests/OrderFlow.Integration.Tests/IntegrationTests.cs
++++ b/tests/OrderFlow.Integration.Tests/IntegrationTests.cs
+@@ -51,4 +51,4 @@ public abstract class IntegrationTests
+         _ = Schema.Value;
+-        using var db = Context();
+-        DeleteOrdinaryData(db);
++        // using var db = Context();
++        // DeleteOrdinaryData(db);
+     }
+$ dotnet test tests/OrderFlow.Integration.Tests   # run 1, no clean-up
+Failed OrderFlow.Integration.Tests.DispatchIntegrationTests.The_queue_reads_paid_orders_by_payment_time_not_by_creation [126 ms]
+Error Message:
+Expected queue.Select(o => o.Id) to be equal to {132, 131}, but {125, 127, 132, 131} contains 2 item(s) too many.
+Stack Trace:
+Failed!  - Failed:     1, Passed:     3, Skipped:     0, Total:     4, Duration: 1 s - OrderFlow.Integration.Tests.dll (net10.0)
+$ dotnet test tests/OrderFlow.Integration.Tests   # run 2, no clean-up
+Failed OrderFlow.Integration.Tests.DispatchIntegrationTests.The_queue_reads_paid_orders_by_payment_time_not_by_creation [124 ms]
+Error Message:
+Expected queue.Select(o => o.Id) to be equal to {140, 139}, but {125, 127, 135, 132, 140, 131, 139} contains 5 item(s) too many.
+Stack Trace:
+Failed!  - Failed:     1, Passed:     3, Skipped:     0, Total:     4, Duration: 2 s - OrderFlow.Integration.Tests.dll (net10.0)
