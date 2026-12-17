@@ -3,12 +3,6 @@ using OrderFlow.Domain;
 
 namespace OrderFlow.Domain.Tests;
 
-/// <summary>Variant 9 parameters: PromoMinimum M = 250.00, ParcelSize P = 15, FreeShippingThreshold F = 2,500.00.</summary>
-public static class Policy
-{
-    public static QuoteRules Rules => new() { PromoMinimum = 250m, ParcelSize = 15, FreeShippingThreshold = 2500m };
-}
-
 /// <summary>Tests designed from kit/QUOTE_POLICY.md (docs/quote_test_design.md). Case numbers T1… are in the comments.</summary>
 public class QuoteTests
 {
