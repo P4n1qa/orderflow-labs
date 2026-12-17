@@ -57,4 +57,14 @@ public class LoyaltyTests
 
         points.Should().Be(60, "30 full steps × V = 2");
     }
+
+    [Fact]
+    public void An_order_on_which_the_promo_code_counted_earns_no_points()
+    {
+        var quote = WithNet(1_234.56m);
+
+        int points = Loyalty.PointsFor(quote, CustomerTier.Regular, promoApplied: true, Policy.Loyalty);
+
+        points.Should().Be(0, "L3: one benefit at a time");
+    }
 }
