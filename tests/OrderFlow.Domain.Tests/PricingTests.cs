@@ -17,37 +17,43 @@ public class PricingTests
         new OrderLine { ProductName = "Paper clip", UnitPrice = 0.10m, Quantity = 1 },
     };
 
-    [Fact]
-    public void A_regular_customer_gets_10_percent_off_an_order_of_1200()
+    /// <summary>The standard order priced for each tier, with and without WELCOME. OrderLine and OrderTotals are
+    /// objects, not compile-time constants, so they cannot appear in an attribute; the rows live here.</summary>
+    public static TheoryData<CustomerTier, bool, OrderTotals> StandardOrderTotals => new()
+    {
+        { CustomerTier.Regular, false, new OrderTotals(1200.00m, 120.00m, 50m, 1080.00m, 226.00m, 1356.00m) },
+        { CustomerTier.VIP,     false, new OrderTotals(1200.00m, 180.00m, 50m, 1020.00m, 214.00m, 1284.00m) },
+        { CustomerTier.VIP,     true,  new OrderTotals(1200.00m, 240.00m, 50m,  960.00m, 202.00m, 1212.00m) },
+    };
+
+    [Theory]
+    [MemberData(nameof(StandardOrderTotals))]
+    public void The_standard_order_of_1200_is_priced_by_tier_and_welcome_code(CustomerTier tier, bool welcome, OrderTotals expected)
     {
         var lines = StandardOrder();
         var rules = new PricingRules();
 
-        var totals = Pricing.Calculate(lines, CustomerTier.Regular, promoApplies: false, rules);
+        var totals = Pricing.Calculate(lines, tier, welcome, rules);
 
-        Assert.Equal(new OrderTotals(Subtotal: 1200.00m, Discount: 120.00m, Shipping: 50m, Net: 1080.00m, Vat: 226.00m, Total: 1356.00m), totals);
+        Assert.Equal(expected, totals);
     }
 
-    [Fact]
-    public void A_VIP_customer_gets_15_percent_off_an_order_of_1200()
+    [Theory]
+    [InlineData(CustomerTier.Regular, 999.99, 0.00)]
+    [InlineData(CustomerTier.Regular, 1000.00, 0.00)]
+    [InlineData(CustomerTier.Regular, 1000.01, 0.10)]
+    [InlineData(CustomerTier.Regular, 5000.00, 0.10)]
+    [InlineData(CustomerTier.VIP, 999.99, 0.00)]
+    [InlineData(CustomerTier.VIP, 1000.00, 0.00)]
+    [InlineData(CustomerTier.VIP, 1000.01, 0.15)]
+    [InlineData(CustomerTier.VIP, 5000.00, 0.15)]
+    public void The_discount_rate_depends_on_the_tier_and_starts_one_cent_above_1000(CustomerTier tier, double subtotal, double expectedRate)
     {
-        var lines = StandardOrder();
         var rules = new PricingRules();
 
-        var totals = Pricing.Calculate(lines, CustomerTier.VIP, promoApplies: false, rules);
+        var rate = Pricing.DiscountRate((decimal)subtotal, tier, promoApplies: false, rules);
 
-        Assert.Equal(new OrderTotals(Subtotal: 1200.00m, Discount: 180.00m, Shipping: 50m, Net: 1020.00m, Vat: 214.00m, Total: 1284.00m), totals);
-    }
-
-    [Fact]
-    public void The_welcome_code_adds_5_percent_to_the_VIP_discount_on_an_order_of_1200()
-    {
-        var lines = StandardOrder();
-        var rules = new PricingRules();
-
-        var totals = Pricing.Calculate(lines, CustomerTier.VIP, promoApplies: true, rules);
-
-        Assert.Equal(new OrderTotals(Subtotal: 1200.00m, Discount: 240.00m, Shipping: 50m, Net: 960.00m, Vat: 202.00m, Total: 1212.00m), totals);
+        Assert.Equal((decimal)expectedRate, rate);
     }
 
     [Fact]
@@ -60,44 +66,20 @@ public class PricingTests
         Assert.Equal(0.20m, rate);
     }
 
-    [Fact]
-    public void Shipping_costs_a_flat_50_for_an_amount_of_1500()
+    [Theory]
+    [InlineData(0.00, 0)]
+    [InlineData(100.00, 50)]
+    [InlineData(1500.00, 50)]
+    [InlineData(2000.00, 50)]
+    [InlineData(2000.01, 0)]
+    [InlineData(3000.00, 0)]
+    public void Shipping_is_a_flat_50_up_to_2000_and_free_from_one_cent_above(double amount, double expectedShipping)
     {
         var rules = new PricingRules();
 
-        var shipping = Pricing.ShippingFor(1500m, rules);
+        var shipping = Pricing.ShippingFor((decimal)amount, rules);
 
-        Assert.Equal(50m, shipping);
-    }
-
-    [Fact]
-    public void Shipping_costs_a_flat_50_for_an_amount_of_100()
-    {
-        var rules = new PricingRules();
-
-        var shipping = Pricing.ShippingFor(100m, rules);
-
-        Assert.Equal(50m, shipping);
-    }
-
-    [Fact]
-    public void Shipping_is_free_for_an_amount_of_2500()
-    {
-        var rules = new PricingRules();
-
-        var shipping = Pricing.ShippingFor(2500m, rules);
-
-        Assert.Equal(0m, shipping);
-    }
-
-    [Fact]
-    public void Shipping_is_free_for_an_amount_of_3000()
-    {
-        var rules = new PricingRules();
-
-        var shipping = Pricing.ShippingFor(3000m, rules);
-
-        Assert.Equal(0m, shipping);
+        Assert.Equal((decimal)expectedShipping, shipping);
     }
 
     [Fact]
