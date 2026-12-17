@@ -37,4 +37,14 @@ public class LoyaltyTests
 
         points.Should().Be(30, "1,234.56 / 40.00 = 30 full steps; the remaining 34.56 earns nothing");
     }
+
+    [Fact]
+    public void Less_than_one_step_earns_nothing()
+    {
+        var quote = WithNet(39.99m);
+
+        int points = Loyalty.PointsFor(quote, CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(0);
+    }
 }
