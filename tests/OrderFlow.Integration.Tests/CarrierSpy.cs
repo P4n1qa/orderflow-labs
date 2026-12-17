@@ -12,6 +12,7 @@ public sealed class CarrierSpy : ICarrierGateway
     private readonly List<CarrierConsignment> _booked = new();
     private TaskCompletionSource _gate = Open();
     private int _held;
+    private (int Count, TaskCompletionSource Signal)? _waiter;
 
     private static TaskCompletionSource Open()
     {
@@ -22,7 +23,7 @@ public sealed class CarrierSpy : ICarrierGateway
 
     public IReadOnlyList<CarrierConsignment> Booked { get { lock (_lock) return _booked.ToList(); } }
 
-    public int Held => Volatile.Read(ref _held);
+    public int Held { get { lock (_lock) return _held; } }
 
     public void HoldBookings() => _gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -36,19 +37,25 @@ public sealed class CarrierSpy : ICarrierGateway
             _booked.Add(consignment);
             n = _booked.Count;
         }
-        Interlocked.Increment(ref _held);
+        lock (_lock)
+        {
+            _held++;
+            if (_waiter is { } w && _held >= w.Count) w.Signal.TrySetResult();
+        }
         await _gate.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
-        Interlocked.Decrement(ref _held);
+        lock (_lock) _held--;
         return new CarrierBooking($"NP-IT-{n:D6}", consignment.Reference);
     }
 
-    public async Task WaitUntilHeld(int count)
+    /// <summary>Completes when <paramref name="count"/> bookings are held at the gate; no polling, no sleeping.</summary>
+    public Task WaitUntilHeld(int count)
     {
-        var deadline = Environment.TickCount64 + 10_000;
-        while (Held < count)
+        var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_lock)
         {
-            if (Environment.TickCount64 > deadline) throw new TimeoutException($"Only {Held} of {count} bookings arrived.");
-            await Task.Delay(5);
+            if (_held >= count) return Task.CompletedTask;
+            _waiter = (count, signal);
         }
+        return signal.Task.WaitAsync(TimeSpan.FromSeconds(10));
     }
 }
