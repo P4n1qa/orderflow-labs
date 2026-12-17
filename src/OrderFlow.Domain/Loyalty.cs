@@ -7,3 +7,12 @@ public sealed class LoyaltyRules
     public int VipMultiplier { get; init; } = 2;
     public int MaxPoints { get; init; } = 500;
 }
+
+/// <summary>The loyalty points an order would earn (release 1.4).</summary>
+public static class Loyalty
+{
+    public static int PointsFor(Quote quote, CustomerTier tier, bool promoApplied, LoyaltyRules rules)
+    {
+        return 0;
+    }
+}
