@@ -17,4 +17,14 @@ public class LoyaltyTests
 
         points.Should().Be(0);
     }
+
+    [Fact]
+    public void One_full_step_of_net_earns_one_point()
+    {
+        var quote = WithNet(40.00m);
+
+        int points = Loyalty.PointsFor(quote, CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(1, "S = 40.00 of net earns one point");
+    }
 }
