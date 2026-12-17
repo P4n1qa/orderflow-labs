@@ -77,4 +77,14 @@ public class LoyaltyTests
 
         points.Should().Be(1000, "1,250 full steps, capped at C = 1000");
     }
+
+    [Fact]
+    public void The_cap_applies_after_the_VIP_multiplier()
+    {
+        var quote = WithNet(24_000.00m);
+
+        int points = Loyalty.PointsFor(quote, CustomerTier.VIP, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(1000, "600 full steps × 2 = 1,200, capped at 1000; capping before the multiplier would give 1,200");
+    }
 }
