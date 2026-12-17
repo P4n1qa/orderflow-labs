@@ -44,11 +44,12 @@ public class DispatchingTests
     public void D4_on_a_Friday_at_H_is_collected_on_Monday() =>
         Dispatching.CollectionDay(At(Fri, 15), Rules).Should().Be(NextMon);
 
+    public static TheoryData<DateOnly> WeekendDays => new() { Sat, Sun };
+
     [Theory]
-    [InlineData(19)]
-    [InlineData(20)]
-    public void D4_on_a_weekend_morning_is_collected_on_Monday(int dayOfDecember) =>
-        Dispatching.CollectionDay(new DateTime(2026, 12, dayOfDecember, 8, 0, 0, DateTimeKind.Utc), Rules).Should().Be(NextMon);
+    [MemberData(nameof(WeekendDays))]
+    public void D4_on_a_weekend_morning_is_collected_on_Monday(DateOnly weekendDay) =>
+        Dispatching.CollectionDay(At(weekendDay, 8), Rules).Should().Be(NextMon);
 
     [Theory]
     [InlineData("standard", false, 2)]
