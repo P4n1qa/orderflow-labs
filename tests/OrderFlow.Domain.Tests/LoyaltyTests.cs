@@ -47,4 +47,14 @@ public class LoyaltyTests
 
         points.Should().Be(0);
     }
+
+    [Fact]
+    public void A_VIP_earns_the_points_times_the_multiplier()
+    {
+        var quote = WithNet(1_234.56m);
+
+        int points = Loyalty.PointsFor(quote, CustomerTier.VIP, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(60, "30 full steps × V = 2");
+    }
 }
