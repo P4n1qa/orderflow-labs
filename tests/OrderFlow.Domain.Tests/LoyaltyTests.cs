@@ -97,4 +97,19 @@ public class LoyaltyTests
 
         act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("quote");
     }
+
+    // The four examples of kit/LOYALTY_POLICY.md, with the home-market defaults S = 10.00, V = 2, C = 500.
+    [Theory]
+    [InlineData("1020.00", CustomerTier.Regular, true, 0)]     // example 1: the code earned its rate
+    [InlineData("1080.00", CustomerTier.Regular, false, 108)]  // the same order without the code
+    [InlineData("4171.36", CustomerTier.VIP, false, 500)]      // example 2: 417 × 2 = 834, capped at 500
+    [InlineData("12.90", CustomerTier.Regular, false, 1)]      // a stapler: one full step
+    public void The_examples_of_the_policy_hold_with_the_default_rules(string net, CustomerTier tier, bool promoApplied, int expected)
+    {
+        var quote = WithNet(decimal.Parse(net, System.Globalization.CultureInfo.InvariantCulture));
+
+        int points = Loyalty.PointsFor(quote, tier, promoApplied, new LoyaltyRules());
+
+        points.Should().Be(expected);
+    }
 }
