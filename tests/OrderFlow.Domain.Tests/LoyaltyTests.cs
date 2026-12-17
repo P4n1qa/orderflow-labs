@@ -27,4 +27,14 @@ public class LoyaltyTests
 
         points.Should().Be(1, "S = 40.00 of net earns one point");
     }
+
+    [Fact]
+    public void Every_full_step_earns_a_point_and_the_remainder_earns_nothing()
+    {
+        var quote = WithNet(1_234.56m);
+
+        int points = Loyalty.PointsFor(quote, CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(30, "1,234.56 / 40.00 = 30 full steps; the remaining 34.56 earns nothing");
+    }
 }
