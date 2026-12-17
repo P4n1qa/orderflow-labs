@@ -13,6 +13,7 @@ public static class Loyalty
 {
     public static int PointsFor(Quote quote, CustomerTier tier, bool promoApplied, LoyaltyRules rules)
     {
-        return (int)(quote.Net / rules.PointsStep);
+        int steps = (int)Math.Floor(quote.Net / rules.PointsStep);
+        return steps;
     }
 }
