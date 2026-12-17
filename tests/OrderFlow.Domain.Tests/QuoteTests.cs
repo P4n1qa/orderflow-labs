@@ -101,6 +101,20 @@ public class QuoteTests
         applies.Should().Be(expected, "M = 250.00 is included; case and surrounding spaces do not matter");
     }
 
+    // Rewritten from Suite A (The_private_bonus_helper_gives_a_VIP_5_points): the same rule, read from the quote instead of a private helper.
+    [Fact]
+    public void A_VIP_in_a_volume_band_gets_5_more_points_of_discount_than_a_Regular_customer()
+    {
+        var rules = Policy.Rules;
+        var lines = new List<OrderLine> { Line("Item", 1200.00m, 1) };
+
+        var regular = Quoting.Calculate(lines, CustomerTier.Regular, null, false, rules);
+        var vip = Quoting.Calculate(lines, CustomerTier.VIP, null, false, rules);
+
+        regular.Discount.Should().Be(120.00m, "10 % of 1,200.00 in the band over 1,000");
+        vip.Discount.Should().Be(180.00m, "the VIP bonus adds 5 points to the band rate: 15 % of 1,200.00");
+    }
+
     // T55 (coverage): the engine refuses a missing list of lines instead of quoting it as empty.
     [Fact]
     public void A_missing_list_of_lines_is_a_programming_error_not_an_empty_order()
