@@ -66,31 +66,43 @@ public class OrderServiceTests
     // ---- creating ----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task Creating_an_order_asks_the_store_for_the_customer_exactly_once()
+    public async Task A_created_order_is_kept_in_the_store_as_a_draft_with_its_lines()
     {
-        await Sut().CreateAsync(2, null, [(6, 1)], validateQuantity: true);
+        var order = await Service().CreateAsync(2, null, [(6, 1), (8, 2)], validateQuantity: true);
 
-        // No assertion left: the only check was a Verify against a stub (task 1). Candidate for deletion in task 3.
-
+        var stored = await _db.GetOrderAsync(order.Id);
+        stored.Should().NotBeNull("the store gave the order an id and keeps it");
+        stored!.Status.Should().Be(OrderStatus.Draft);
+        stored.CreatedAtUtc.Should().Be(Recent);
+        stored.Lines.Select(l => (l.ProductId, l.Quantity)).Should().Equal((6, 1), (8, 2));
     }
 
     [Fact]
-    public async Task Creating_an_order_adds_it_to_the_store_and_saves_once()
+    public async Task The_same_product_twice_ends_up_on_one_line()
     {
-        var order = await Sut().CreateAsync(2, null, [(6, 1), (8, 2)], validateQuantity: true);
-
-        _store.Verify(s => s.Add(order), Times.Once);
-        _store.Verify(s => s.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task The_same_product_twice_is_looked_up_twice_and_merged_into_one_line()
-    {
-        var order = await Sut().CreateAsync(2, null, [(6, 2), (6, 3)], validateQuantity: true);
+        var order = await Service().CreateAsync(2, null, [(6, 2), (6, 3)], validateQuantity: true);
 
         order.Lines.Should().ContainSingle().Which.Quantity.Should().Be(5);
     }
 
+    [Fact]
+    public async Task A_customer_who_does_not_exist_cannot_order()
+    {
+        Func<Task> act = () => Service().CreateAsync(99, null, [(6, 1)], validateQuantity: true);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        _db.Orders.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_promo_code_is_kept_in_capitals_without_surrounding_spaces()
+    {
+        var order = await Service().CreateAsync(2, " welcome ", [(6, 1)], validateQuantity: true);
+
+        (await _db.GetOrderAsync(order.Id))!.PromoCode.Should().Be("WELCOME");
+    }
+
+    // Anti-pattern, left for task 4.
     [Fact]
     public async Task The_core_method_merges_a_repeated_product_into_the_existing_line()
     {
@@ -104,6 +116,7 @@ public class OrderServiceTests
         order.Lines.Should().ContainSingle().Which.Quantity.Should().Be(5);
     }
 
+    // Anti-pattern, left for task 4.
     [Fact]
     public async Task A_new_order_gets_its_number_from_the_date_the_time_and_the_suffix()
     {
@@ -116,42 +129,32 @@ public class OrderServiceTests
     }
 
     [Fact]
-    public async Task Adding_a_line_to_a_placed_order_is_refused_and_nothing_is_saved()
+    public async Task Adding_a_line_to_a_placed_order_is_refused_and_the_order_keeps_its_lines()
     {
-        StoreReturns(StoredOrder(OrderStatus.Placed, null, (Stapler(), 1)));
+        var service = Service();
+        var order = await service.CreateAsync(2, null, [(6, 1)], validateQuantity: true);
+        await service.PlaceAsync(order.Id);
 
-        Func<Task> act = () => Sut().AddLineAsync(10, 8, 1, validateQuantity: true);
+        Func<Task> act = () => service.AddLineAsync(order.Id, 8, 1, validateQuantity: true);
 
         await act.Should().ThrowAsync<DomainException>().WithMessage("Lines can only be added to a draft order.");
-        _store.Verify(s => s.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        (await _db.GetOrderAsync(order.Id))!.Lines.Should().ContainSingle().Which.ProductId.Should().Be(6);
     }
 
     // ---- placing -----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task Placing_talks_to_the_store_the_gateway_and_the_store_again_in_that_order()
+    public async Task Placing_a_draft_marks_it_placed_at_the_time_of_the_clock()
     {
-        var order = new Order
-        {
-            Id = 10, Number = "OF-20260310-09300042", CustomerId = 2, Status = OrderStatus.Draft, CreatedAtUtc = DateTime.UtcNow.AddDays(-1),
-            Lines = { new OrderLine { ProductId = 6, ProductName = "Stapler", UnitPrice = 12.90m, Quantity = 2 } },
-        };
-        var store = new Mock<IOrderFlowStore>();          // fresh mocks: the sequence below is their only set-up
-        var email = new Mock<IEmailSender>();
-        var sequence = new MockSequence();
-        store.InSequence(sequence).Setup(s => s.GetOrderAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(order);
-        store.InSequence(sequence).Setup(s => s.GetProductAsync(6, It.IsAny<CancellationToken>())).ReturnsAsync(Stapler());
-        store.InSequence(sequence).Setup(s => s.GetCustomerAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(Bob());
-        email.InSequence(sequence).Setup(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        store.InSequence(sequence).Setup(s => s.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-        var sut = new OrderService(store.Object, email.Object, _clock.Object, Variant, Rules, new StockGate());
+        var service = Service();
+        var order = await service.CreateAsync(2, null, [(6, 2)], validateQuantity: true);
+        _now.UtcNow = Recent.AddMinutes(3);
 
-        await sut.PlaceAsync(10);
+        await service.PlaceAsync(order.Id);
 
-        order.Status.Should().Be(OrderStatus.Placed);
-        email.Verify(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
-        store.Verify(s => s.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        var stored = (await _db.GetOrderAsync(order.Id))!;
+        stored.Status.Should().Be(OrderStatus.Placed);
+        stored.PlacedAtUtc.Should().Be(Recent.AddMinutes(3));
     }
 
     [Fact]
@@ -167,17 +170,20 @@ public class OrderServiceTests
     }
 
     [Fact]
-    public async Task Placing_an_order_for_more_than_the_stock_is_refused_and_nothing_is_sent_or_saved()
+    public async Task Placing_more_than_the_stock_is_refused_and_changes_nothing()
     {
-        StoreReturns(StoredOrder(OrderStatus.Draft, null, (LaptopStand(), 3)));
+        var service = Service();
+        var order = await service.CreateAsync(2, null, [(7, 3)], validateQuantity: true);
 
-        Func<Task> act = () => Sut().PlaceAsync(10);
+        Func<Task> act = () => service.PlaceAsync(order.Id);
 
         await act.Should().ThrowAsync<DomainException>().WithMessage("Not enough stock for Laptop stand: 2 available.");
-        _email.Verify(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        _store.Verify(s => s.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _db.Product(7).Stock.Should().Be(2);
+        (await _db.GetOrderAsync(order.Id))!.Status.Should().Be(OrderStatus.Draft);
+        _mail.ShouldHaveSentNothing();
     }
 
+    // Anti-pattern, left for task 4.
     [Fact]
     public async Task A_draft_older_than_thirty_days_cannot_be_placed()
     {
@@ -190,6 +196,7 @@ public class OrderServiceTests
         await act.Should().ThrowAsync<DomainException>().WithMessage("*expired*");
     }
 
+    // Anti-pattern, left for task 4.
     [Fact]
     public async Task A_draft_created_yesterday_can_be_placed()
     {
@@ -204,6 +211,7 @@ public class OrderServiceTests
 
     // ---- paying, shipping, cancelling -------------------------------------------------------------------------------
 
+    // Anti-pattern, left for task 4.
     [Fact]
     public async Task Paying_issues_the_invoice_with_the_discount_the_service_says_applies()
     {
@@ -226,13 +234,17 @@ public class OrderServiceTests
     [Fact]
     public async Task Shipping_a_paid_order_stamps_the_time_from_the_clock()
     {
-        var order = StoredOrder(OrderStatus.Paid, null, (Stapler(), 1));
-        StoreReturns(order);
+        var service = Service();
+        var order = await service.CreateAsync(2, null, [(6, 1)], validateQuantity: true);
+        await service.PlaceAsync(order.Id);
+        await service.PayAsync(order.Id);
+        _now.UtcNow = Recent.AddHours(5);
 
-        await Sut().ShipAsync(10);
+        await service.ShipAsync(order.Id);
 
-        order.Status.Should().Be(OrderStatus.Shipped);
-        order.ShippedAtUtc.Should().Be(T0);
+        var stored = (await _db.GetOrderAsync(order.Id))!;
+        stored.Status.Should().Be(OrderStatus.Shipped);
+        stored.ShippedAtUtc.Should().Be(Recent.AddHours(5));
     }
 
     [Fact]
@@ -249,16 +261,32 @@ public class OrderServiceTests
     }
 
     [Fact]
+    public async Task A_shipped_order_cannot_be_cancelled()
+    {
+        var service = Service();
+        var order = await service.CreateAsync(2, null, [(6, 1)], validateQuantity: true);
+        await service.PlaceAsync(order.Id);
+        await service.PayAsync(order.Id);
+        await service.ShipAsync(order.Id);
+
+        Func<Task> act = () => service.CancelAsync(order.Id);
+
+        await act.Should().ThrowAsync<DomainException>().WithMessage("A shipped order cannot be cancelled.");
+        (await _db.GetOrderAsync(order.Id))!.Status.Should().Be(OrderStatus.Shipped);
+    }
+
+    // ---- totals and the promo code -----------------------------------------------------------------------------------
+
+    [Fact]
     public async Task Totals_take_the_tier_from_the_store_when_the_order_carries_no_customer()
     {
-        _store.Setup(s => s.GetCustomerAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(Alice());
         var order = new Order { Id = 11, CustomerId = 1, Status = OrderStatus.Draft,
             Lines = { new OrderLine { ProductId = 12, ProductName = "Standing desk", UnitPrice = 499.00m, Quantity = 2 },
                       new OrderLine { ProductId = 10, ProductName = "Office chair", UnitPrice = 189.00m, Quantity = 1 },
                       new OrderLine { ProductId = 6, ProductName = "Stapler", UnitPrice = 12.90m, Quantity = 1 },
                       new OrderLine { ProductId = 1, ProductName = "Paper clip", UnitPrice = 0.10m, Quantity = 1 } } };
 
-        var totals = await Sut().TotalsAsync(order);
+        var totals = await Service().TotalsAsync(order);
 
         totals.Discount.Should().Be(180.00m, "alice is a VIP: 15 % over the threshold");
     }
@@ -266,10 +294,11 @@ public class OrderServiceTests
     [Fact]
     public async Task The_code_counts_on_a_customers_first_order()
     {
-        var order = StoredOrder(OrderStatus.Placed, "WELCOME", (Stapler(), 1));
-        _store.Setup(s => s.CountPlacedOrdersAsync(2, 10, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(0);
+        var service = Service();
+        var order = await service.CreateAsync(2, "WELCOME", [(6, 1)], validateQuantity: true);
+        await service.PlaceAsync(order.Id);
 
-        bool applies = await Sut().PromoAppliesAsync(order);
+        bool applies = await service.PromoAppliesAsync(order);
 
         applies.Should().BeTrue();
     }
@@ -277,10 +306,14 @@ public class OrderServiceTests
     [Fact]
     public async Task The_code_does_not_count_when_an_earlier_order_was_placed()
     {
-        var order = StoredOrder(OrderStatus.Placed, "WELCOME", (Stapler(), 1));
-        _store.Setup(s => s.CountPlacedOrdersAsync(2, 10, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        var service = Service();
+        var earlier = await service.CreateAsync(2, null, [(6, 1)], validateQuantity: true);
+        await service.PlaceAsync(earlier.Id);
+        _now.UtcNow = Recent.AddHours(1);
+        var order = await service.CreateAsync(2, "WELCOME", [(6, 1)], validateQuantity: true);
+        await service.PlaceAsync(order.Id);
 
-        bool applies = await Sut().PromoAppliesAsync(order);
+        bool applies = await service.PromoAppliesAsync(order);
 
         applies.Should().BeFalse();
     }
