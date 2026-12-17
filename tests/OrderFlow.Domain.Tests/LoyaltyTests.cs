@@ -87,4 +87,14 @@ public class LoyaltyTests
 
         points.Should().Be(1000, "600 full steps × 2 = 1,200, capped at 1000; capping before the multiplier would give 1,200");
     }
+
+    [Fact]
+    public void A_negative_net_amount_is_an_error_of_the_caller()
+    {
+        var quote = WithNet(-0.01m);
+
+        var act = () => Loyalty.PointsFor(quote, CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("quote");
+    }
 }
