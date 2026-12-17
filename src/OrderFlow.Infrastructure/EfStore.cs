@@ -70,6 +70,12 @@ public sealed class EfStore(OrderFlowDbContext db, PricingRules rules, VariantOp
         db.ChangeTracker.Clear();
         SeedData.EnsureSeeded(db, rules, variant.InvoiceRounding);
     }
+
+    public Task<List<Order>> OrdersAwaitingDispatchAsync(CancellationToken ct = default) =>
+        db.Orders.Include(o => o.Customer).Include(o => o.Lines).Include(o => o.Invoice)
+            .Where(o => o.Status == OrderStatus.Paid)
+            .OrderBy(o => o.PaidAtUtc).ThenBy(o => o.Id)
+            .ToListAsync(ct);
 }
 
 public sealed class SystemClock : IClock

@@ -61,6 +61,39 @@ public class Order
     public Invoice? Invoice { get; set; }
     /// <summary>The carrier consignment of a dispatched order (release 1.6); null until the order is dispatched.</summary>
     public Shipment? Shipment { get; set; }
+
+    /// <summary>D1 (CanExecute): null when the order can be dispatched, otherwise the reason why not.</summary>
+    public string? CanDispatch() => Status switch
+    {
+        OrderStatus.Paid when Shipment is not null => "The order has already been dispatched.",
+        OrderStatus.Paid => null,
+        OrderStatus.Shipped => "The order has already been shipped.",
+        OrderStatus.Cancelled => "A cancelled order cannot be dispatched.",
+        _ => "Only a paid order can be dispatched.",
+    };
+
+    /// <summary>D1/D7 (Execute): records the consignment and marks the order shipped at <paramref name="nowUtc"/>.</summary>
+    /// <exception cref="DomainException">The pre-condition CanDispatch() == null does not hold; nothing is changed.</exception>
+    public Shipment Dispatch(DispatchPlan plan, string trackingNumber, DateTime nowUtc)
+    {
+        if (CanDispatch() is { } reason)
+            throw new DomainException(reason);
+        if (string.IsNullOrWhiteSpace(trackingNumber))
+            throw new ArgumentException("A tracking number is required.", nameof(trackingNumber));
+        Shipment = new Shipment
+        {
+            OrderId = Id,
+            Order = this,
+            TrackingNumber = trackingNumber,
+            Parcels = plan.Parcels,
+            ServiceLevel = plan.ServiceLevel,
+            DispatchedAtUtc = nowUtc,
+            PromisedDeliveryDate = plan.PromisedDeliveryDate,
+        };
+        Status = OrderStatus.Shipped;
+        ShippedAtUtc = nowUtc;
+        return Shipment;
+    }
 }
 
 public class Invoice

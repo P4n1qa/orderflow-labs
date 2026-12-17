@@ -6,7 +6,7 @@ using OrderFlow.Domain;
 namespace OrderFlow.Api;
 
 /// <summary>Remembers form tokens that have already been accepted, so a repeated submission is ignored.</summary>
-public sealed class SubmitGuard
+public sealed class SubmitGuard(IClock clock)
 {
     private readonly ConcurrentDictionary<string, DateTime> _seen = new();
 
@@ -14,8 +14,8 @@ public sealed class SubmitGuard
     {
         if (string.IsNullOrWhiteSpace(token)) return true;
         foreach (var kv in _seen)
-            if (kv.Value < DateTime.UtcNow.AddHours(-1)) _seen.TryRemove(kv.Key, out _);
-        return _seen.TryAdd(token, DateTime.UtcNow);
+            if (kv.Value < clock.UtcNow.AddHours(-1)) _seen.TryRemove(kv.Key, out _);
+        return _seen.TryAdd(token, clock.UtcNow);
     }
 }
 
@@ -100,7 +100,7 @@ public sealed class RequestLog
 }
 
 /// <summary>Records every request that reaches the application.</summary>
-public sealed class RequestLogMiddleware(RequestDelegate next, RequestLog log)
+public sealed class RequestLogMiddleware(RequestDelegate next, RequestLog log, IClock clock)
 {
     public async Task InvokeAsync(HttpContext ctx)
     {
@@ -110,7 +110,7 @@ public sealed class RequestLogMiddleware(RequestDelegate next, RequestLog log)
             await next(ctx);
             return;
         }
-        var started = DateTime.UtcNow;
+        var started = clock.UtcNow;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         try
         {

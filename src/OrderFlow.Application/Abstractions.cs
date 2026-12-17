@@ -18,6 +18,25 @@ public interface IOrderFlowStore
 
     /// <summary>Removes all data and restores the demo data set (release 1.1).</summary>
     Task ResetAsync(CancellationToken ct = default);
+
+    /// <summary>The paid orders waiting for dispatch, oldest payment first (release 1.6, DISPATCH_POLICY.md),
+    /// with their customer, lines and invoice.</summary>
+    Task<List<Order>> OrdersAwaitingDispatchAsync(CancellationToken ct = default);
+}
+
+/// <summary>What the warehouse asks the carrier to collect (D7), in business words.</summary>
+public sealed record CarrierConsignment(string Reference, int Parcels, string ServiceLevel, string RecipientName, string RecipientAddress);
+
+/// <summary>The carrier's answer: the consignment is booked under a tracking number.</summary>
+public sealed record CarrierBooking(string TrackingNumber, string Reference);
+
+/// <summary>
+/// The carrier's booking service. The carrier is an unmanaged dependency, a system the application does not own and whose
+/// effects others see; that is the reason, and the only one, for this interface.
+/// </summary>
+public interface ICarrierGateway
+{
+    Task<CarrierBooking> BookAsync(CarrierConsignment consignment, CancellationToken ct = default);
 }
 
 public interface IEmailSender
@@ -53,7 +72,7 @@ public sealed class Outbox
 }
 
 /// <summary>Short-lived cache of order-list pages, keyed by user, search and page.</summary>
-public sealed class OrdersListCache
+public sealed class OrdersListCache(IClock clock)
 {
     private sealed record Entry(List<Order> Items, int Total, DateTime ExpiresAtUtc);
     private readonly ConcurrentDictionary<string, Entry> _entries = new();
@@ -63,7 +82,7 @@ public sealed class OrdersListCache
 
     public bool TryGet(string key, out (List<Order> Items, int Total) value)
     {
-        if (_entries.TryGetValue(key, out var e) && e.ExpiresAtUtc > DateTime.UtcNow)
+        if (_entries.TryGetValue(key, out var e) && e.ExpiresAtUtc > clock.UtcNow)
         {
             value = (e.Items, e.Total);
             return true;
@@ -74,7 +93,7 @@ public sealed class OrdersListCache
     }
 
     public void Set(string key, List<Order> items, int total, TimeSpan ttl) =>
-        _entries[key] = new Entry(items, total, DateTime.UtcNow.Add(ttl));
+        _entries[key] = new Entry(items, total, clock.UtcNow.Add(ttl));
 
     public void Clear() => _entries.Clear();
 }

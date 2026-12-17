@@ -82,6 +82,10 @@ public sealed class InMemoryStore : IOrderFlowStore
         _nextOrderId = 1;
         return Task.CompletedTask;
     }
+
+    /// <summary>EfStore's query: paid orders, oldest payment first, then by id.</summary>
+    public Task<List<Order>> OrdersAwaitingDispatchAsync(CancellationToken ct = default) =>
+        Task.FromResult(Orders.Where(o => o.Status == OrderStatus.Paid).OrderBy(o => o.PaidAtUtc).ThenBy(o => o.Id).ToList());
 }
 
 /// <summary>A spy on the mail gateway: the one dependency whose effect the outside world sees, the customer's mailbox.</summary>
