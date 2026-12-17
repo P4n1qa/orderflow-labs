@@ -4,7 +4,7 @@ namespace OrderFlow.Application;
 
 /// <summary>
 /// Creates, places, pays, ships and cancels orders. Release 1.5: a draft that is older than thirty days cannot be placed,
-/// and the confirmation e-mail states the amount due. The class is sealed: the tests use a fake store, not a partial mock.
+/// and the confirmation e-mail states the amount due.
 /// </summary>
 public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClock clock, VariantOptions variant, PricingRules rules,
     StockGate stockGate)
@@ -227,5 +227,5 @@ public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClo
         await store.GetOrderAsync(orderId, ct) ?? throw new NotFoundException("Order not found.");
 
     public static string NewNumber(DateTime utc) =>
-        $"OF-{utc:yyyyMMdd}-{utc:HHmmss}{Random.Shared.Next(10, 100):00}";
+        $"OF-{utc:yyyyMMdd}-{utc:HHmmss}{Random.Shared.Next(10, 100)}";
 }
