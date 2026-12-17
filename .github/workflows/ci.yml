@@ -10,6 +10,8 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      ORDERFLOW_VARIANT: '9'     # lab 7: every test runs with the installation's variant
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
