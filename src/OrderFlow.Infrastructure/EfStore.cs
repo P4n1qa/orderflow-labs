@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using OrderFlow.Application;
 using OrderFlow.Domain;
@@ -60,7 +61,23 @@ public sealed class EfStore(OrderFlowDbContext db, PricingRules rules, VariantOp
 
     public void Add(Order order) => db.Orders.Add(order);
 
-    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+    /// <summary>
+    /// Saves the unit of work. The database's own rule, one consignment per order (unique index on Shipments.OrderId), is
+    /// turned here into the message the user reads: only the store knows the provider's exception.
+    /// </summary>
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is SqliteException { SqliteErrorCode: 19 } sql
+                                          && sql.Message.Contains("Shipments.OrderId"))
+        {
+            db.ChangeTracker.Clear();
+            throw new DomainException("The order has already been dispatched.");
+        }
+    }
 
     public async Task ResetAsync(CancellationToken ct = default)
     {
