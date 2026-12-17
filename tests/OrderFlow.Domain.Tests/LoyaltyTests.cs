@@ -67,4 +67,14 @@ public class LoyaltyTests
 
         points.Should().Be(0, "L3: one benefit at a time");
     }
+
+    [Fact]
+    public void The_points_of_one_order_are_capped()
+    {
+        var quote = WithNet(50_000.00m);
+
+        int points = Loyalty.PointsFor(quote, CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(1000, "1,250 full steps, capped at C = 1000");
+    }
 }
