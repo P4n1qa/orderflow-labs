@@ -1,3 +1,4 @@
+using FluentAssertions;
 using OrderFlow.Domain;
 
 namespace OrderFlow.Domain.Tests;
@@ -35,7 +36,7 @@ public class PricingTests
 
         var totals = Pricing.Calculate(lines, tier, welcome, rules);
 
-        Assert.Equal(expected, totals);
+        totals.Should().Be(expected, "discount = rate x 1200, net = 1200 - discount, shipping 50 (net under 2000), VAT = 20 % of (net + 50)");
     }
 
     [Theory]
@@ -53,7 +54,7 @@ public class PricingTests
 
         var rate = Pricing.DiscountRate((decimal)subtotal, tier, promoApplies: false, rules);
 
-        Assert.Equal((decimal)expectedRate, rate);
+        rate.Should().Be((decimal)expectedRate, "the tier rate applies only to a subtotal strictly over 1,000.00");
     }
 
     [Fact]
@@ -63,7 +64,7 @@ public class PricingTests
 
         var rate = Pricing.DiscountRate(1200m, CustomerTier.VIP, promoApplies: true, rules);
 
-        Assert.Equal(0.20m, rate);
+        rate.Should().Be(0.20m, "the VIP rate 15 % plus the WELCOME rate 5 %");
     }
 
     [Theory]
@@ -79,7 +80,7 @@ public class PricingTests
 
         var shipping = Pricing.ShippingFor((decimal)amount, rules);
 
-        Assert.Equal((decimal)expectedShipping, shipping);
+        shipping.Should().Be((decimal)expectedShipping, "shipping is free only for an amount strictly over 2,000.00 and nothing is charged for an empty amount");
     }
 
     [Fact]
@@ -90,6 +91,6 @@ public class PricingTests
 
         var subtotal = Pricing.Subtotal(lines);
 
-        Assert.Equal(1200.10m, subtotal);
+        subtotal.Should().Be(1200.10m, "the added paper clip costs 0.10");
     }
 }
