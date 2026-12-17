@@ -26,7 +26,7 @@ public class VatSchemeContractTests
     {
         var act = () => scheme.VatFor(taxable);
 
-        act.Should().NotThrow("the base class accepts any taxable amount that is not negative");
-        scheme.VatFor(taxable).Should().BeInRange(0m, taxable, "{0}: the VAT is never negative and never more than the taxable amount", scheme.Name);
+        act.Should().NotThrow("the base class accepts any taxable amount that is not negative")
+            .Which.Should().BeInRange(0m, taxable, "{0}: the VAT is never negative and never more than the taxable amount", scheme.Name);
     }
 }
