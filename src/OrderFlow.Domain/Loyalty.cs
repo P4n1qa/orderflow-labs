@@ -17,6 +17,6 @@ public static class Loyalty
             return 0;
         int steps = (int)Math.Floor(quote.Net / rules.PointsStep);
         int multiplier = tier == CustomerTier.VIP ? rules.VipMultiplier : 1;
-        return steps * multiplier;
+        return Math.Min(steps * multiplier, rules.MaxPoints);
     }
 }
