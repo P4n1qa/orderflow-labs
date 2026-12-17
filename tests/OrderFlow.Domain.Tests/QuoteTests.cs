@@ -52,11 +52,12 @@ public class QuoteTests
         { "T3: quantity 101: just above MaxQuantity", new List<OrderLine> { Line("Stapler", 12.90m, 101) }, "Stapler" },
         { "T6: negative quantity: exterior point", new List<OrderLine> { Line("Stapler", 12.90m, -1) }, "Stapler" },
         { "T7: one bad line among good ones invalidates the whole quote", new List<OrderLine> { Line("Pen", 1.00m, 5), Line("Office chair", 189.00m, 101) }, "Office chair" },
+        { "T54 (coverage): a negative unit price is refused with the product named", new List<OrderLine> { Line("Glue", -0.01m, 1) }, "Glue" },
     };
 
     [Theory]
     [MemberData(nameof(InvalidOrders))]
-    public void A_line_with_a_quantity_outside_1_to_100_is_refused_with_the_product_named(string @case, List<OrderLine> lines, string badProduct)
+    public void An_invalid_line_is_refused_with_the_product_named(string @case, List<OrderLine> lines, string badProduct)
     {
         var rules = Policy.Rules;
 
@@ -104,6 +105,17 @@ public class QuoteTests
         var applies = Quoting.PromoApplies(code, decimal.Parse(subtotal, System.Globalization.CultureInfo.InvariantCulture), isFirstOrder, tier, rules);
 
         applies.Should().Be(expected, "M = 250.00 is included; case and surrounding spaces do not matter");
+    }
+
+    // T55 (coverage): the engine refuses a missing list of lines instead of quoting it as empty.
+    [Fact]
+    public void A_missing_list_of_lines_is_a_programming_error_not_an_empty_order()
+    {
+        var rules = Policy.Rules;
+
+        var act = () => Quoting.Calculate(null!, CustomerTier.Regular, null, false, rules);
+
+        act.Should().Throw<ArgumentNullException>().WithParameterName("lines");
     }
 
     [Theory]
